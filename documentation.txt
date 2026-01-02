@@ -1,0 +1,138 @@
+Project: Project Management & Task Tracking (MERN)
+Authoring notes: This doc is a concise, A–Z walkthrough so a new student can set up, understand, and extend the project.
+
+------------------------------------------------------------
+1) Tech Stack
+------------------------------------------------------------
+- Backend: Node.js, Express, MongoDB (Mongoose)
+- Frontend: React (Vite, TypeScript), Tailwind CSS
+- State: Lightweight auth context (no JWT enforcement currently)
+- HTTP: axios
+
+------------------------------------------------------------
+2) Roles and Flow
+------------------------------------------------------------
+- Roles: admin, project_manager, developer.
+- Seeded admin: email admin@gmail.com, password admin (auto-created on auth).
+- Admin can create managers.
+- Manager can create developers, create projects for a developer, assign tasks to developers, see their task statuses.
+- Developer sees/updates own tasks (Pending/Working/Completed).
+
+------------------------------------------------------------
+3) Backend Overview (folder: backend/)
+------------------------------------------------------------
+Key endpoints (base URL: http://localhost:5000/api):
+- Auth: POST /auth/signup, POST /auth/signin (returns user info; tokens currently not used)
+- Users: GET /users, PUT /users/:id, DELETE /users/:id
+- Projects: CRUD at /projects (POST, GET, GET/:id, PUT/:id, DELETE/:id)
+- Tasks: CRUD at /tasks (POST, GET, GET/:id, PUT/:id, DELETE/:id)
+- Dashboard summary: GET /dashboard/summary (projects, tasks, users, totals)
+- Notifications: GET /notifications (stub returns empty array)
+
+Models (src/models):
+- User: name, email, phone, password (hashed), role, status.
+- Project: name, description, startDate/endDate, assignedUsers[], tasks[].
+- Task: name, description, priority (low/medium/high), status (todo/in_progress/completed), assignedUsers[], project ref, deadline, activityLog[].
+
+Validation (src/validations):
+- auth.validation.ts: signup/signin payloads (password min length 4 currently).
+- project.validation.ts, task.validation.ts, user.validation.ts.
+
+Config:
+- env.sample holds PORT, MONGO_URI, JWT_SECRET (if re-enabled), JWT_EXPIRES_IN.
+- tsconfig.json for backend TS compile; app starts with ts-node via npm start.
+
+Notable middleware/utilities:
+- errorHandler.ts, validateRequest.ts
+- auth.ts/roles.ts exist but JWT/role checks are currently not enforced in routes.
+
+Auto-seed admin:
+- In auth controller, ensureAdminUser() creates admin@gmail.com/admin if missing.
+
+------------------------------------------------------------
+4) Frontend Overview (folder: frontend/)
+------------------------------------------------------------
+Tooling:
+- Vite + React + TypeScript + Tailwind.
+- axios client in src/lib/api.ts (base URL from VITE_API_BASE_URL or http://localhost:5000/api).
+- Auth context in src/context/AuthContext.tsx storing user in localStorage; uses /auth/signin and /auth/signup.
+
+Routes (src/App.tsx):
+- /login: signin form (admin creds shown).
+- /dashboard: protected UI (client-side guard only).
+
+Dashboard behavior (src/pages/Dashboard.tsx):
+- Admin: summary cards (managers, developers, projects, tasks); list/delete managers; create managers; manage developers (view, delete, assign tasks).
+- Manager: create developers; create projects for developers; assign tasks; see developer task overview.
+- Developer: see own tasks; filter by status/priority/search; update status via dropdown (Pending/Working/Completed).
+- Lists auto-refresh on create/delete/assign/status change.
+
+UI helpers:
+- Basic styling via Tailwind classes in src/index.css.
+- Sidebar component for quick links; Layout minimal.
+
+------------------------------------------------------------
+5) Setup & Run
+------------------------------------------------------------
+Backend:
+1) cd backend
+2) npm install
+3) Copy env.sample to .env and set MONGO_URI (default local is fine), PORT=5000.
+4) npm start
+
+Frontend:
+1) cd frontend
+2) npm install
+3) Create .env.local with VITE_API_BASE_URL=http://localhost:5000/api (or ensure default matches backend).
+4) npm run dev (defaults to port 8080)
+
+Login:
+- Use admin@gmail.com / admin to enter dashboard.
+- Admin -> add Manager; Manager -> add Developer, create projects, assign tasks; Developer -> update task status.
+
+------------------------------------------------------------
+6) Key Files (paths)
+------------------------------------------------------------
+Backend:
+- src/controllers/auth.controller.ts (admin auto-seed, signup/signin)
+- src/controllers/project.controller.ts
+- src/controllers/task.controller.ts (task create/update/delete, status updates)
+- src/controllers/user.controller.ts
+- src/controllers/dashboard.controller.ts (summary)
+- src/routes/index.ts (routes mounting)
+- src/validations/*.ts (Joi schemas)
+
+Frontend:
+- src/App.tsx (routes)
+- src/context/AuthContext.tsx (auth)
+- src/pages/Dashboard.tsx (main UI logic)
+- src/pages/Login.tsx (signin)
+- src/components/Sidebar.tsx (nav)
+- src/lib/api.ts (axios base)
+- src/index.css (styling)
+
+------------------------------------------------------------
+7) Current Limitations / Suggested Improvements
+------------------------------------------------------------
+- Security: JWT auth and role middleware are currently not enforced; anyone can hit APIs directly. Re-enable auth.ts + roles.ts in routes and issue tokens on signin/signup.
+- Password policy is relaxed (min 4 chars). Tighten if needed.
+- Notifications endpoint is stubbed (returns empty). Extend if required.
+- No persistence of activityLog on status changes yet; can push entries in task.controller when status updates.
+- No pagination on lists; add query params and server-side filters for large datasets.
+
+------------------------------------------------------------
+8) Quick Test Plan
+------------------------------------------------------------
+- Backend: Hit /health, /auth/signin with admin creds, /projects CRUD, /tasks CRUD, /users list/delete.
+- Frontend: Login as admin, create manager; login as manager, create developer + project + assign task; login as developer, update status; manager sees status change in overview.
+
+------------------------------------------------------------
+9) Roles at a Glance
+------------------------------------------------------------
+- Admin: seed user (admin@gmail.com/admin), creates managers, can delete managers/developers.
+- Project Manager: creates developers, creates projects for developers, assigns tasks, views developers’ tasks.
+- Developer: sees own tasks, updates status.
+
+------------------------------------------------------------
+End of documentation.
+
